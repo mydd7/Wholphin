@@ -86,7 +86,7 @@ class UpdateChecker
             if (timeSince < lastUpdateCheckThreshold) return
             val latestRelease = getLatestRelease(updateUrl) ?: return
             pref.edit { putLong(context.getString(R.string.pref_key_update_last_check), now.time) }
-            val installedVersion = getInstalledVersion()
+            val installedVersion = getInstalledVersion() ?: return
             if (latestRelease.version.isGreaterThan(installedVersion)) {
                 showToast(
                     context,
@@ -97,15 +97,21 @@ class UpdateChecker
         }
 
         /**
-         * Get the currently installed version
+         * Get the currently installed version, or null when its version name is not a FEL
+         * version, for example the S928X test builds (`v1.1.2-S928X.1-...`). Such a build is
+         * not updated from the FEL releases.
          */
-        fun getInstalledVersion(): Version {
+        fun getInstalledVersion(): Version? {
             val pkgInfo = context.packageManager.getPackageInfo(context.packageName, 0)
-            return requireNotNull(Version.tryFromString(pkgInfo.versionName, includeFelRevision = true))
+            return Version.tryFromString(pkgInfo.versionName, includeFelRevision = true)
         }
 
-        suspend fun getRelease(version: Version): Release? {
-            val url = "$RELEASES_URL/tags/${version.releaseTag}"
+        /**
+         * Get the release for [version], or null when the version is unknown or has no release.
+         */
+        suspend fun getRelease(version: Version?): Release? {
+            val tag = version?.releaseTag ?: return null
+            val url = "$RELEASES_URL/tags/$tag"
             return withContext(WholphinDispatchers.IO) {
                 val request =
                     Request

@@ -90,7 +90,7 @@ class UpdateViewModel
         private val _bytesDownloaded = MutableStateFlow(0L)
         val bytesDownloaded: StateFlow<Long> = _bytesDownloaded
 
-        val currentVersion = updater.getInstalledVersion()
+        val currentVersion: Version? = updater.getInstalledVersion()
 
         fun init() {
             _state.update { it.copy(loading = LoadingState.Loading) }
@@ -193,9 +193,10 @@ fun InstallUpdatePage(
 
         LoadingState.Success -> {
             val release = state.release
-            if (release != null) {
+            val currentVersion = viewModel.currentVersion
+            if (release != null && currentVersion != null) {
                 InstallUpdatePageContent(
-                    currentVersion = viewModel.currentVersion,
+                    currentVersion = currentVersion,
                     release = release,
                     onInstallRelease = {
                         if (!permissions) {
@@ -211,7 +212,12 @@ fun InstallUpdatePage(
                 )
             } else {
                 Text(
-                    text = "No release found! Check the update URL.",
+                    text =
+                        if (release == null) {
+                            "No release found! Check the update URL."
+                        } else {
+                            "This build's version is not a FEL version, so there is no update for it."
+                        },
                 )
             }
             if (state.downloading) {

@@ -154,7 +154,7 @@ fun PreferencesContent(
     val installedVersion = updateVM.currentVersion
     val updateAvailable =
         remember(updateState.release) {
-            updateState.release?.version?.isGreaterThan(installedVersion) ?: false
+            installedVersion?.let { updateState.release?.version?.isGreaterThan(it) } ?: false
         }
 
     val prefList =
@@ -343,7 +343,7 @@ fun PreferencesContent(
                                         onLongClick = {
                                             viewModel.navigationManager.navigateTo(Destination.Debug)
                                         },
-                                        summary = installedVersion.toString(),
+                                        summary = installedVersion?.toString(),
                                         interactionSource = interactionSource,
                                         modifier = focusModifier,
                                     )
